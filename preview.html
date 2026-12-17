@@ -1,0 +1,511 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manajemen Laporan Proyek</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f7f2;color:#263b2d}
+header{background:#11743e;color:white;padding:22px}
+header h2{margin:0}
+.container{max-width:1200px;margin:25px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:12px;
+box-shadow:0 3px 12px #0001;margin-bottom:18px}
+button{border:0;padding:10px 15px;border-radius:7px;
+background:#16834a;color:white;cursor:pointer;margin:3px}
+button:hover{opacity:.85}
+.danger{background:#c0392b}
+.secondary{background:#64796b}
+input,textarea,select{width:100%;padding:10px;
+border:1px solid #d4e2d7;border-radius:7px;margin:5px 0 12px}
+textarea{min-height:85px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.project{border:1px solid #d9e7dc;padding:15px;
+border-radius:9px;margin:10px 0}
+.project.active{border:2px solid #16834a;background:#f1faf3}
+nav{display:flex;gap:5px;overflow:auto;margin-bottom:15px}
+nav button{white-space:nowrap;background:#dcece1;color:#185c35}
+nav button.active{background:#16834a;color:white}
+.section{display:none}
+.section.active{display:block}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+th{background:#e5f3e9;color:#185c35}
+.tablewrap{overflow-x:auto}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat div{background:#e8f5eb;padding:15px;border-radius:9px}
+.stat strong{display:block;font-size:21px;color:#11743e}
+.photo{width:150px;height:120px;object-fit:cover;border-radius:8px}
+@media(max-width:650px){.grid,.stat{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+<h2>Dashboard Manajemen Laporan Proyek</h2>
+<p>Pengelolaan berbagai proyek dalam satu aplikasi</p>
+</header>
+
+<div class="container">
+
+<!-- MANAJEMEN PROYEK -->
+<div class="card">
+<h3>Manajemen Proyek</h3>
+<button onclick="buatProyek()">+ Tambah Proyek</button>
+<button onclick="backup()">Backup Semua Proyek</button>
+<label for="restore">Pulihkan Cadangan</label>
+<input type="file" id="restore" accept=".json" onchange="restoreData(event)">
+<div id="daftarProyek"></div>
+</div>
+
+<!-- DETAIL PROYEK -->
+<div id="areaLaporan" style="display:none">
+
+<div class="card">
+<h3 id="judulProyek">Detail Proyek</h3>
+<div class="grid">
+<div>Nama Proyek
+<input id="nama" onchange="simpan()"></div>
+<div>Lokasi
+<input id="lokasi" onchange="simpan()"></div>
+<div>Pelaksana
+<input id="pelaksana" onchange="simpan()"></div>
+<div>Periode
+<input id="periode" onchange="simpan()"></div>
+</div>
+<button onclick="simpan()">Simpan Perubahan</button>
+</div>
+
+<div class="stat">
+<div>Total RAB<strong id="totalRab">Rp0</strong></div>
+<div>Progress<strong id="totalProgress">0%</strong></div>
+<div>Kendala<strong id="totalKendala">0</strong></div>
+</div>
+
+<nav id="menu">
+<button class="active" onclick="buka('ringkasan',this)">Ringkasan</button>
+<button onclick="buka('rab',this)">RAB</button>
+<button onclick="buka('foto',this)">Dokumentasi</button>
+<button onclick="buka('progress',this)">Progress</button>
+<button onclick="buka('kendala',this)">Kendala Teknis</button>
+<button onclick="buka('tambahan',this)">Pekerjaan Tambahan</button>
+<button onclick="buka('hasil',this)">Hasil Pekerjaan</button>
+<button onclick="buka('evaluasi',this)">Evaluasi</button>
+</nav>
+
+<div id="ringkasan" class="section active card">
+<h3>Ringkasan Proyek</h3>
+<label>Tujuan Proyek</label>
+<textarea id="tujuan" onchange="simpan()"></textarea>
+<label>Ruang Lingkup</label>
+<textarea id="lingkup" onchange="simpan()"></textarea>
+<label>Status Proyek</label>
+<select id="status" onchange="simpan()">
+<option>Belum Dimulai</option>
+<option>Berjalan</option>
+<option>Menunggu Material</option>
+<option>Dalam Evaluasi</option>
+<option>Selesai</option>
+<option>Ditunda</option>
+</select>
+</div>
+
+<div id="rab" class="section card">
+<h3>Rencana Anggaran Biaya</h3>
+<div class="grid">
+<div>Uraian<input id="rUraian"></div>
+<div>Volume<input id="rVolume" type="number" value="1"></div>
+<div>Satuan<input id="rSatuan"></div>
+<div>Harga Satuan<input id="rHarga" type="number" value="0"></div>
+<div>Jasa Pemasangan<input id="rJasa" type="number" value="0"></div>
+</div>
+<button onclick="tambahRab()">Tambah RAB</button>
+<div class="tablewrap"><table>
+<thead><tr><th>No</th><th>Uraian</th><th>Volume</th><th>Satuan</th><th>Harga</th><th>Jasa</th><th>Total</th><th>Aksi</th></tr></thead>
+<tbody id="tabelRab"></tbody>
+</table></div>
+</div>
+
+<div id="foto" class="section card">
+<h3>Dokumentasi Foto</h3>
+<input type="file" id="fileFoto" accept="image/*">
+<input id="keteranganFoto" placeholder="Keterangan foto">
+<button onclick="tambahFoto()">Upload Foto</button>
+<div id="daftarFoto"></div>
+</div>
+
+<div id="progress" class="section card">
+<h3>Progress Pekerjaan</h3>
+<label>Progress Keseluruhan (%)</label>
+<input id="persen" type="number" min="0" max="100" value="0" onchange="simpan()">
+<label>Aktivitas Pekerjaan</label>
+<input id="aktivitas">
+<label>Tanggal</label>
+<input id="tanggalProgress" type="date">
+<label>Status</label>
+<select id="statusProgress">
+<option>Belum Dimulai</option>
+<option>Berjalan</option>
+<option>Selesai</option>
+<option>Tertunda</option>
+</select>
+<button onclick="tambahProgress()">Tambah Aktivitas</button>
+<div class="tablewrap"><table>
+<thead><tr><th>Tanggal</th><th>Aktivitas</th><th>Status</th><th>Aksi</th></tr></thead>
+<tbody id="tabelProgress"></tbody>
+</table></div>
+</div>
+
+<div id="kendala" class="section card">
+<h3>Laporan Kendala Teknis</h3>
+<label>Tanggal</label><input id="kTanggal" type="date">
+<label>Lokasi</label><input id="kLokasi">
+<label>Uraian Kendala</label><textarea id="kUraian"></textarea>
+<label>Penyebab</label><textarea id="kPenyebab"></textarea>
+<label>Dampak</label><textarea id="kDampak"></textarea>
+<label>Tindakan Perbaikan</label><textarea id="kTindakan"></textarea>
+<label>Status</label>
+<select id="kStatus"><option>Terbuka</option><option>Dalam Penanganan</option><option>Selesai</option></select>
+<button onclick="tambahKendala()">Tambah Kendala</button>
+<div id="daftarKendala"></div>
+</div>
+
+<div id="tambahan" class="section card">
+<h3>Pekerjaan Tambahan</h3>
+<label>Uraian Pekerjaan</label><input id="tUraian">
+<label>Alasan Penambahan</label><textarea id="tAlasan"></textarea>
+<label>Biaya Tambahan</label><input id="tBiaya" type="number">
+<label>Persetujuan</label><input id="tPersetujuan">
+<button onclick="tambahTambahan()">Tambah Pekerjaan</button>
+<div id="daftarTambahan"></div>
+</div>
+
+<div id="hasil" class="section card">
+<h3>Hasil Pekerjaan</h3>
+<label>Uraian Hasil</label><textarea id="hasilUraian" onchange="simpan()"></textarea>
+<label>Hasil Pengujian</label><textarea id="hasilUji" onchange="simpan()"></textarea>
+<label>Pemeriksaan Mutu</label><textarea id="hasilMutu" onchange="simpan()"></textarea>
+<label>Status Serah Terima</label>
+<select id="serahTerima" onchange="simpan()">
+<option>Belum Dilakukan</option>
+<option>Menunggu Pemeriksaan</option>
+<option>Siap Serah Terima</option>
+<option>Sudah Diserahterimakan</option>
+<option>Perlu Perbaikan</option>
+</select>
+</div>
+
+<div id="evaluasi" class="section card">
+<h3>Evaluasi dan Kesimpulan</h3>
+<label>Evaluasi Pekerjaan</label><textarea id="evaluasiIsi" onchange="simpan()"></textarea>
+<label>Kesimpulan</label><textarea id="kesimpulan" onchange="simpan()"></textarea>
+<label>Masukan / Rekomendasi</label><textarea id="masukan" onchange="simpan()"></textarea>
+<label>Rencana Tindak Lanjut</label><textarea id="tindakLanjut" onchange="simpan()"></textarea>
+<button onclick="window.print()">Cetak Laporan / PDF</button>
+</div>
+
+</div>
+</div>
+
+<script>
+const kunci='aplikasi_laporan_proyek_v1';
+let proyek=[],aktif=null;
+
+const field=[
+'nama','lokasi','pelaksana','periode','tujuan','lingkup',
+'status','persen','hasilUraian','hasilUji','hasilMutu',
+'serahTerima','evaluasiIsi','kesimpulan','masukan','tindakLanjut'
+];
+
+function proyekBaru(){
+return {
+ id:Date.now()+Math.random(),
+ nama:'Proyek Baru',
+ rab:[],foto:[],progress:[],kendala:[],tambahan:[],
+ isi:{persen:0}
+};
+}
+
+function simpanSemua(){
+ localStorage.setItem(kunci,JSON.stringify(proyek));
+ tampilkanProyek();
+}
+
+function simpan(){
+ if(!aktif)return;
+ field.forEach(id=>{
+ let el=document.getElementById(id);
+ if(el)aktif.isi[id]=el.value;
+ });
+ aktif.nama=aktif.isi.nama||aktif.nama;
+ simpanSemua();
+ hitung();
+}
+
+function muat(){
+ try{
+ proyek=JSON.parse(localStorage.getItem(kunci)||'[]');
+ }catch(e){proyek=[]}
+ tampilkanProyek();
+}
+
+function buatProyek(){
+ let p=proyekBaru();
+ let nama=prompt('Masukkan nama proyek:','Proyek Baru');
+ if(nama===null)return;
+ if(!nama.trim())return alert('Nama proyek wajib diisi.');
+ p.nama=nama.trim();
+ p.isi.nama=p.nama;
+ proyek.push(p);
+ simpanSemua();
+ bukaProyek(p.id);
+}
+
+function tampilkanProyek(){
+ let box=document.getElementById('daftarProyek');
+ box.innerHTML='';
+ proyek.forEach(p=>{
+ let div=document.createElement('div');
+ div.className='project'+(aktif&&aktif.id===p.id?' active':'');
+ let title=document.createElement('h3');
+ title.textContent=p.nama;
+ let detail=document.createElement('p');
+ detail.textContent='Lokasi: '+(p.isi.lokasi||'-');
+ let open=document.createElement('button');
+ open.textContent='Buka / Edit';
+ open.onclick=()=>bukaProyek(p.id);
+ let rename=document.createElement('button');
+ rename.textContent='Ubah Nama';
+ rename.className='secondary';
+ rename.onclick=()=>ubahNama(p.id);
+ let del=document.createElement('button');
+ del.textContent='Hapus';
+ del.className='danger';
+ del.onclick=()=>hapusProyek(p.id);
+ div.append(title,detail,open,rename,del);
+ box.appendChild(div);
+ });
+}
+
+function bukaProyek(id){
+ aktif=proyek.find(p=>p.id===id);
+ if(!aktif)return;
+ aktif.isi=aktif.isi||{};
+ document.getElementById('areaLaporan').style.display='block';
+ field.forEach(id=>{
+ let el=document.getElementById(id);
+ if(el)el.value=aktif.isi[id]??'';
+ });
+ document.getElementById('judulProyek').textContent=aktif.nama;
+ renderSemua();
+ tampilkanProyek();
+}
+
+function ubahNama(id){
+ let p=proyek.find(x=>x.id===id);
+ let n=prompt('Nama proyek baru:',p.nama);
+ if(n===null||!n.trim())return;
+ p.nama=n.trim();
+ p.isi.nama=p.nama;
+ simpanSemua();
+ if(aktif&&aktif.id===id)bukaProyek(id);
+}
+
+function hapusProyek(id){
+ let p=proyek.find(x=>x.id===id);
+ if(!confirm('Hapus proyek '+p.nama+' beserta semua laporannya?'))return;
+ proyek=proyek.filter(x=>x.id!==id);
+ if(aktif&&aktif.id===id){
+ aktif=null;
+ document.getElementById('areaLaporan').style.display='none';
+ }
+ simpanSemua();
+}
+
+function buka(id,btn){
+ document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ btn.classList.add('active');
+}
+
+function tambahRab(){
+ if(!aktif)return;
+ let volume=+document.getElementById('rVolume').value;
+ let harga=+document.getElementById('rHarga').value;
+ let jasa=+document.getElementById('rJasa').value;
+ let uraian=document.getElementById('rUraian').value.trim();
+ if(!uraian)return alert('Uraian wajib diisi.');
+ if(volume<0||harga<0||jasa<0)return alert('Angka tidak boleh negatif.');
+ aktif.rab.push({
+ uraian,volume,satuan:document.getElementById('rSatuan').value,
+ harga,jasa
+ });
+ ['rUraian','rSatuan'].forEach(id=>document.getElementById(id).value='');
+ simpanSemua();renderRab();hitung();
+}
+
+function renderRab(){
+ let body=document.getElementById('tabelRab');
+ body.innerHTML='';
+ aktif.rab.forEach((r,i)=>{
+ let tr=document.createElement('tr');
+ let values=[i+1,r.uraian,r.volume,r.satuan,
+ rupiah(r.harga),rupiah(r.jasa),rupiah(r.volume*r.harga+r.jasa)];
+ values.forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.appendChild(td)});
+ let td=document.createElement('td');
+ let b=document.createElement('button');b.textContent='Hapus';b.className='danger';
+ b.onclick=()=>{aktif.rab.splice(i,1);simpanSemua();renderRab();hitung()};
+ td.appendChild(b);tr.appendChild(td);body.appendChild(tr);
+ });
+}
+
+function tambahProgress(){
+ let aktivitas=document.getElementById('aktivitas').value.trim();
+ if(!aktivitas)return alert('Aktivitas wajib diisi.');
+ aktif.progress.push({
+ aktivitas,
+ tanggal:document.getElementById('tanggalProgress').value,
+ status:document.getElementById('statusProgress').value
+ });
+ document.getElementById('aktivitas').value='';
+ simpanSemua();renderProgress();
+}
+
+function renderProgress(){
+ let body=document.getElementById('tabelProgress');
+ body.innerHTML='';
+ aktif.progress.forEach((p,i)=>{
+ let tr=document.createElement('tr');
+ [p.tanggal,p.aktivitas,p.status].forEach(v=>{
+ let td=document.createElement('td');td.textContent=v;tr.appendChild(td);
+ });
+ let td=document.createElement('td'),b=document.createElement('button');
+ b.textContent='Hapus';b.className='danger';
+ b.onclick=()=>{aktif.progress.splice(i,1);simpanSemua();renderProgress()};
+ td.appendChild(b);tr.appendChild(td);body.appendChild(tr);
+ });
+}
+
+function tambahKendala(){
+ let uraian=document.getElementById('kUraian').value.trim();
+ if(!uraian)return alert('Uraian kendala wajib diisi.');
+ aktif.kendala.push({
+ tanggal:kTanggal.value,lokasi:kLokasi.value,uraian,
+ penyebab:kPenyebab.value,dampak:kDampak.value,
+ tindakan:kTindakan.value,status:kStatus.value
+ });
+ simpanSemua();renderKendala();
+}
+
+function renderKendala(){
+ let box=document.getElementById('daftarKendala');box.innerHTML='';
+ aktif.kendala.forEach((k,i)=>{
+ let div=document.createElement('div');div.className='project';
+ let h=document.createElement('h4');h.textContent=k.uraian;
+ let p=document.createElement('p');
+ p.textContent='Tanggal: '+k.tanggal+' | Lokasi: '+k.lokasi+
+ ' | Status: '+k.status+' | Penyebab: '+k.penyebab+
+ ' | Dampak: '+k.dampak+' | Tindakan: '+k.tindakan;
+ let b=document.createElement('button');b.textContent='Hapus';b.className='danger';
+ b.onclick=()=>{aktif.kendala.splice(i,1);simpanSemua();renderKendala();hitung()};
+ div.append(h,p,b);box.appendChild(div);
+ });
+ hitung();
+}
+
+function tambahTambahan(){
+ let uraian=document.getElementById('tUraian').value.trim();
+ if(!uraian)return alert('Uraian pekerjaan wajib diisi.');
+ aktif.tambahan.push({
+ uraian,alasan:tAlasan.value,biaya:+tBiaya.value,
+ persetujuan:tPersetujuan.value
+ });
+ simpanSemua();renderTambahan();
+}
+
+function renderTambahan(){
+ let box=document.getElementById('daftarTambahan');box.innerHTML='';
+ aktif.tambahan.forEach((t,i)=>{
+ let div=document.createElement('div');div.className='project';
+ let p=document.createElement('p');
+ p.textContent=t.uraian+' | '+rupiah(t.biaya)+' | '+t.alasan+
+ ' | Persetujuan: '+t.persetujuan;
+ let b=document.createElement('button');b.textContent='Hapus';b.className='danger';
+ b.onclick=()=>{aktif.tambahan.splice(i,1);simpanSemua();renderTambahan()};
+ div.append(p,b);box.appendChild(div);
+ });
+}
+
+function tambahFoto(){
+ let file=document.getElementById('fileFoto').files[0];
+ if(!file)return alert('Pilih foto terlebih dahulu.');
+ if(file.size>2*1024*1024)return alert('Ukuran foto maksimal 2 MB.');
+ let reader=new FileReader();
+ reader.onload=()=>{
+ aktif.foto.push({src:reader.result,keterangan:keteranganFoto.value});
+ simpanSemua();renderFoto();
+ };
+ reader.readAsDataURL(file);
+}
+
+function renderFoto(){
+ let box=document.getElementById('daftarFoto');box.innerHTML='';
+ aktif.foto.forEach((f,i)=>{
+ let div=document.createElement('div');div.className='project';
+ let img=document.createElement('img');img.src=f.src;img.className='photo';
+ let p=document.createElement('p');p.textContent=f.keterangan;
+ let b=document.createElement('button');b.textContent='Hapus';b.className='danger';
+ b.onclick=()=>{aktif.foto.splice(i,1);simpanSemua();renderFoto()};
+ div.append(img,p,b);box.appendChild(div);
+ });
+}
+
+function hitung(){
+ if(!aktif)return;
+ let total=aktif.rab.reduce((s,r)=>s+r.volume*r.harga+r.jasa,0);
+ document.getElementById('totalRab').textContent=rupiah(total);
+ document.getElementById('totalProgress').textContent=(aktif.isi.persen||0)+'%';
+ document.getElementById('totalKendala').textContent=aktif.kendala.length;
+}
+
+function renderSemua(){
+ renderRab();renderProgress();renderKendala();renderTambahan();renderFoto();hitung();
+}
+
+function rupiah(n){
+ return 'Rp'+Number(n||0).toLocaleString('id-ID');
+}
+
+function backup(){
+ let blob=new Blob([JSON.stringify(proyek,null,2)],{type:'application/json'});
+ let a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='cadangan-semua-proyek.json';a.click();
+ URL.revokeObjectURL(a.href);
+}
+
+function restoreData(e){
+ let file=e.target.files[0];if(!file)return;
+ let reader=new FileReader();
+ reader.onload=()=>{
+ try{
+ let data=JSON.parse(reader.result);
+ if(!Array.isArray(data))throw new Error();
+ if(!confirm('Data proyek saat ini akan diganti. Lanjutkan?'))return;
+ proyek=data;aktif=null;
+ localStorage.setItem(kunci,JSON.stringify(proyek));
+ document.getElementById('areaLaporan').style.display='none';
+ tampilkanProyek();alert('Cadangan berhasil dipulihkan.');
+ }catch(err){alert('Berkas cadangan tidak valid.')}
+ e.target.value='';
+ };
+ reader.readAsText(file);
+}
+
+muat();
+</script>
+</body>
+</html>
